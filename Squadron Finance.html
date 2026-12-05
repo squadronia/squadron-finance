@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Squadron Finance</title>
+<meta name="description" content="Squadron Finance — controle, planeje e cresça.">
+<meta name="theme-color" content="#FFFFFF" id="themeColorMeta">
+<link rel="icon" type="image/png" sizes="205x205" href="assets/logos/05-icone-circular.png">
+<link rel="apple-touch-icon" href="assets/logos/02-icone-app-fundo-branco.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Squadron Finance">
+<meta property="og:description" content="Controle, planeje e cresça.">
+<meta property="og:image" content="assets/logos/07-compartilhamento-1200x630.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Squadron Finance — Controle, planeje, cresça">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Squadron Finance">
+<meta name="twitter:description" content="Controle, planeje e cresça.">
+<meta name="twitter:image" content="assets/logos/07-compartilhamento-1200x630.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{--bg:#FFFFFF;--green:#16A34A;--greenSoft:#DCFCE7;--text:#111827;--textSec:#6B7280;--card:#F9FAFB;--border:#E5E7EB;--red:#DC2626;--yellow:#F59E0B;color-scheme:light;
+    box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);}
+  body[data-theme="dark"]{--bg:#0B1110;--green:#22C55E;--greenSoft:#123923;--text:#F3F4F6;--textSec:#A1A1AA;--card:#141C1A;--border:#293430;--red:#F87171;--yellow:#FBBF24;color-scheme:dark;}
+  *{box-sizing:border-box;font-family:'Plus Jakarta Sans',ui-sans-serif,system-ui,sans-serif;}
+  html,body{min-height:100%;height:auto;background:var(--bg);color:var(--text);}
+  body{min-height:100vh;min-height:100dvh;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+  .app-main{padding-bottom:calc(6rem + env(safe-area-inset-bottom,0px));}
+  @media(min-width:768px){.app-main{padding-bottom:0;}}
+  body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:40;background:var(--bg);}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:18px;}
+  .btn-primary{background:var(--green);color:#fff;border-radius:14px;font-weight:600;transition:transform .15s,opacity .15s;}
+  .btn-primary:active{transform:scale(.97);opacity:.9;}
+  .chip-ok{background:var(--greenSoft);color:var(--green);}
+  .chip-warn{background:#FEF3C7;color:#92400E;}
+  .chip-late{background:#FEE2E2;color:#991B1B;}
+  body[data-theme="dark"] .chip-warn{background:#422F0B;color:#FCD34D;}
+  body[data-theme="dark"] .chip-late{background:#451A1A;color:#FCA5A5;}
+  .fade{animation:fadeIn .25s ease both;}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  ::-webkit-scrollbar{width:0;height:0;}
+  input,select,textarea{background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:10px 12px;font-size:15px;width:100%;}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--green);border-color:var(--green);}
+  .navitem.active{color:var(--green);}
+  .navitem{color:var(--textSec);}
+  .sidebar-item.active{background:var(--greenSoft);color:var(--green);}
+  .brand-logo{display:block;width:100%;height:auto;max-height:68px;object-fit:contain;border-radius:10px;}
+  .brand-logo-dark{display:none;}
+  body[data-theme="dark"] .brand-logo-light{display:none;}
+  body[data-theme="dark"] .brand-logo-dark{display:block;}
+  .brand-toggle{width:40px;height:40px;flex:none;border:1px solid var(--border);border-radius:12px;background:var(--card);color:var(--textSec);display:grid;place-items:center;}
+  .mobile-nav{background:var(--bg);}
+  .theme-setting{display:flex;align-items:center;justify-content:space-between;gap:12px;}
+  .calc-field{display:flex;flex-direction:column;gap:7px;font-size:12px;font-weight:600;color:var(--textSec);}
+  .calc-field input{font-weight:500;}
+  .calc-hero{padding:20px;background:linear-gradient(135deg,#14532D,#16A34A);border:0;color:#fff;box-shadow:0 12px 28px rgba(22,163,74,.16);}
+  .calc-kicker{font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:rgba(255,255,255,.78);}
+  .calc-hero-amount{font-size:clamp(30px,8vw,38px);font-weight:800;line-height:1.15;letter-spacing:-.045em;font-variant-numeric:tabular-nums;margin-top:5px;}
+  .calc-breakdown{display:grid;grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr);align-items:center;gap:8px;border-top:1px solid rgba(255,255,255,.22);margin-top:16px;padding-top:14px;}
+  .calc-breakdown-item{min-width:0;}
+  .calc-breakdown-label{font-size:11px;color:rgba(255,255,255,.76);line-height:1.35;}
+  .calc-breakdown-value{font-size:14px;font-weight:700;margin-top:3px;font-variant-numeric:tabular-nums;white-space:nowrap;}
+  .calc-breakdown-plus{text-align:center;color:rgba(255,255,255,.7);font-size:18px;}
+  .calc-section-title{font-size:14px;font-weight:700;}
+  .calc-section-note{font-size:11px;color:var(--textSec);margin-top:2px;}
+  .calc-total-pill{font-size:11px;font-weight:600;color:var(--textSec);background:var(--bg);border:1px solid var(--border);border-radius:999px;padding:6px 9px;white-space:nowrap;}
+  .calc-split-bar{display:flex;height:8px;overflow:hidden;border-radius:999px;background:var(--border);margin:16px 0;}
+  .calc-split-you{width:30%;background:var(--green);}
+  .calc-split-partner{width:70%;background:#CBD5E1;}
+  body[data-theme="dark"] .calc-split-partner{background:#47534E;}
+  .calc-split-values{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .calc-split-label{font-size:11px;color:var(--textSec);}
+  .calc-split-value{font-size:17px;font-weight:800;letter-spacing:-.025em;font-variant-numeric:tabular-nums;margin-top:3px;}
+  .calc-split-value.you{color:var(--green);}
+  .calc-projection-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
+  .calc-projection-item{min-width:0;padding:12px 10px;border:1px solid var(--border);background:var(--card);border-radius:14px;}
+  .calc-projection-term{font-size:11px;color:var(--textSec);font-weight:600;}
+  .calc-projection-value{font-size:clamp(12px,3.4vw,15px);font-weight:800;letter-spacing:-.035em;font-variant-numeric:tabular-nums;margin-top:5px;white-space:nowrap;}
+  .calc-projection-footnote{font-size:11px;line-height:1.5;color:var(--textSec);margin-top:10px;}
+  .client-form{padding:0;overflow:hidden;}
+  .client-form-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:18px 20px;border-bottom:1px solid var(--border);}
+  .client-form-title{font-size:17px;font-weight:800;letter-spacing:-.025em;}
+  .client-form-subtitle{font-size:12px;color:var(--textSec);margin-top:3px;}
+  .client-form-close{width:34px;height:34px;flex:none;border:1px solid var(--border);border-radius:11px;background:var(--bg);color:var(--textSec);font-size:20px;line-height:1;}
+  .client-form-section{padding:17px 20px;border-bottom:1px solid var(--border);}
+  .client-form-section-title{font-size:12px;font-weight:700;color:var(--textSec);text-transform:uppercase;letter-spacing:.07em;margin-bottom:13px;}
+  .client-form-fields{display:flex;flex-direction:column;gap:13px;}
+  .client-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
+  .client-form-field{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:12px;font-weight:600;color:var(--text);}
+  .client-form-field input,.client-form-field textarea{font-weight:500;}
+  .client-form-field textarea{resize:vertical;min-height:84px;}
+  .client-form-required{color:var(--red);}
+  .client-form-helper{font-size:11px;font-weight:400;color:var(--textSec);line-height:1.45;}
+  .client-currency{position:relative;}
+  .client-currency-prefix{position:absolute;left:13px;top:50%;transform:translateY(-50%);font-size:13px;font-weight:600;color:var(--textSec);pointer-events:none;}
+  .client-currency input{padding-left:40px;}
+  .client-form-actions{display:flex;gap:10px;padding:16px 20px;}
+  .client-form-actions button{min-height:46px;}
+  .client-form-secondary{flex:1;border:1px solid var(--border);border-radius:14px;background:var(--bg);color:var(--text);font-size:13px;font-weight:600;}
+  @media(max-width:360px){.client-form-grid{grid-template-columns:1fr;}}
+  body.auth-screen{--bg:#FFFFFF;--green:#16A34A;--greenSoft:#DCFCE7;--text:#111827;--textSec:#6B7280;--card:#FFFFFF;--border:#E5E7EB;color-scheme:light;}
+  body.auth-screen .brand-logo-light{display:block;}
+  body.auth-screen .brand-logo-dark{display:none;}
+  body.auth-screen input{background:#fff;color:#111827;}
+  .auth-page{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:28px 16px 40px;background:#fff;color:#111827;}
+  .auth-logo{width:min(250px,75vw);}
+  .auth-card{width:min(100%,420px);padding:26px;background:#fff;border:1px solid #E5E7EB;border-radius:22px;box-shadow:0 20px 60px rgba(15,23,42,.08);}
+  .auth-title{font-size:24px;line-height:1.2;font-weight:800;letter-spacing:-.04em;margin:0;}
+  .auth-description{font-size:13px;line-height:1.55;color:#6B7280;margin:8px 0 22px;}
+  .auth-fields{display:flex;flex-direction:column;gap:16px;}
+  .auth-field{display:flex;flex-direction:column;gap:7px;font-size:12px;font-weight:700;color:#374151;}
+  .auth-field input{min-height:48px;}
+  .auth-submit{width:100%;min-height:48px;margin-top:20px;font-size:14px;}
+  .auth-status{border-radius:12px;background:#FEF3C7;color:#92400E;font-size:12px;line-height:1.5;padding:11px 12px;margin:14px 0 0;}
+  .auth-status.auth-error{background:#FEF2F2;color:#991B1B;}
+  .auth-status.auth-info{background:#EFF6FF;color:#1D4ED8;}
+  .auth-security{display:flex;align-items:center;justify-content:center;gap:7px;color:#6B7280;font-size:11px;margin-top:18px;}
+  .auth-local{border:0;background:transparent;color:#15803D;font-size:13px;font-weight:700;padding:8px 12px;}
+</style>
+</head>
+<body class="min-h-screen">
+<div id="app"></div>
+
+<script>
+const STORE_CLIENTES='squadron:clientes', STORE_RECEB='squadron:recebimentos', STORE_THEME='squadron:theme';
+const SUPABASE_URL='https://opxrionsdxnwpwgbtjgo.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY='sb_publishable_NBuVHuM0JrsCgJdqUIcjKQ_YLSmSM3U';
+let supabaseClient=null, currentUser=null, localMode=false, dataReady=false, authChecking=true;
+let clientes=[], recebimentos=[], tab='dashboard', storageOk=true, selectedClienteId=null, showForm=false, theme='light', showLogin=true;
+let authMessage='', appLoadError='', appNotice='', localBackup=null;
+
+try{
+  const savedTheme=localStorage.getItem(STORE_THEME);
+  if(savedTheme==='dark'||savedTheme==='light') theme=savedTheme;
+}catch(e){ console.warn('Não foi possível carregar a preferência de tema.',e); }
+document.body.dataset.theme=theme;
+document.getElementById('themeColorMeta').content=theme==='dark'?'#0B1110':'#FFFFFF';
+
+const fmtBRL = v => (v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const fmtDate = d => new Date(d+'T00:00:00').toLocaleDateString('pt-BR');
+const todayStr = () => new Date().toISOString().slice(0,10);
+const uid = () => Math.random().toString(36).slice(2,10)+Date.now().toString(36);
+
+function daysInMonth(y,m){return new Date(y,m+1,0).getDate();}
+function addMonthsClamped(baseDate, n, targetDay){
+  let y=baseDate.getFullYear(), m=baseDate.getMonth()+n;
+  y += Math.floor(m/12); m = ((m%12)+12)%12;
+  const day = Math.min(targetDay, daysInMonth(y,m));
+  return new Date(y,m,day);
+}
+function primeiraRecorrenciaDate(cliente){
+  if(cliente.primeiraRecorrencia) return new Date(cliente.primeiraRecorrencia+'T00:00:00');
+  const d = new Date(cliente.dataFechamento+'T00:00:00');
+  d.setDate(d.getDate()+14);
+  return d;
+}
+function schedule(cliente, maxAhead=2){
+  const d0 = primeiraRecorrenciaDate(cliente);
+  const targetDay = d0.getDate();
+  const list=[]; const limit = new Date(); limit.setDate(limit.getDate()+30*maxAhead+30);
+  let i=0;
+  while(true){
+    const dt = addMonthsClamped(d0, i, targetDay);
+    if(dt>limit && i>0) break;
+    list.push({ocorrencia:i, data:dt.toISOString().slice(0,10)});
+    i++;
+    if(i>240) break;
+  }
+  return list;
+}
+function recebFor(clienteId, ocorrencia){
+  return recebimentos.find(r=>r.clienteId===clienteId && r.tipo==='recorrencia' && r.ocorrencia===ocorrencia);
+}
+function statusOcorrencia(cliente, occ){
+  const r = recebFor(cliente.id, occ.ocorrencia);
+  if(r) return 'recebido';
+  const t = todayStr();
+  if(occ.data < t) return 'atrasado';
+  if(occ.data === t) return 'hoje';
+  return 'avencer';
+}
+
+function escapeHtml(value){
+  return String(value||'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+}
+async function readStoredValue(key){
+  let value=null;
+  if(window.storage && typeof window.storage.get==='function'){
+    try{
+      const result=await window.storage.get(key);
+      value=result&&result.value;
+    }catch(e){
+      if(e.code!=='read_failed') throw e;
+    }
+  }
+  if(value===null||value===undefined){
+    try{ value=localStorage.getItem(key); }
+    catch(e){ console.warn('Não foi possível ler o armazenamento local.',e); }
+  }
+  return value;
+}
+async function readLocalSnapshot(){
+  const [clientesValue,recebValue]=await Promise.all([
+    readStoredValue(STORE_CLIENTES),readStoredValue(STORE_RECEB)
+  ]);
+  return {
+    clientes:clientesValue?JSON.parse(clientesValue):[],
+    recebimentos:recebValue?JSON.parse(recebValue):[]
+  };
+}
+async function loadLocalData(){
+  const data=await readLocalSnapshot();
+  clientes=data.clientes;
+  recebimentos=data.recebimentos;
+  dataReady=true;
+}
+async function saveLocalValue(key,value){
+  const json=JSON.stringify(value);
+  if(window.storage && typeof window.storage.set==='function'){
+    await window.storage.set(key,json);
+    return;
+  }
+  localStorage.setItem(key,json);
+}
+function clienteToRow(c){
+  return {
+    id:c.id,user_id:currentUser.id,nome:c.nome,empresa:c.empresa||'',telefone:c.telefone||'',
+    data_fechamento:c.dataFechamento,valor_adesao:c.valorAdesao||0,
+    valor_recorrencia:c.valorRecorrencia||0,primeira_recorrencia:c.primeiraRecorrencia||null,
+    socio:c.socio||'',observacoes:c.observacoes||'',status:c.status||'ativo',data_criacao:c.dataCriacao
+  };
+}
+function recebimentoToRow(r){
+  return {
+    id:r.id,user_id:currentUser.id,cliente_id:r.clienteId,tipo:r.tipo,
+    ocorrencia:Number.isInteger(r.ocorrencia)?r.ocorrencia:null,valor:r.valor||0,data:r.data,
+    data_recebimento:r.dataRecebimento||null,comissao_minha:r.comissaoMinha||0,comissao_socio:r.comissaoSocio||0
+  };
+}
+function clienteFromRow(r){
+  return {
+    id:r.id,nome:r.nome,empresa:r.empresa,telefone:r.telefone,dataFechamento:r.data_fechamento,
+    valorAdesao:Number(r.valor_adesao)||0,valorRecorrencia:Number(r.valor_recorrencia)||0,
+    primeiraRecorrencia:r.primeira_recorrencia,socio:r.socio,observacoes:r.observacoes,
+    status:r.status,dataCriacao:r.data_criacao
+  };
+}
+function recebimentoFromRow(r){
+  return {
+    id:r.id,clienteId:r.cliente_id,tipo:r.tipo,ocorrencia:r.ocorrencia===null?undefined:r.ocorrencia,
+    valor:Number(r.valor)||0,data:r.data,dataRecebimento:r.data_recebimento,
+    comissaoMinha:Number(r.comissao_minha)||0,comissaoSocio:Number(r.comissao_socio)||0
+  };
+}
+async function loadRemoteData(){
+  const [clientsResult,receiptsResult]=await Promise.all([
+    supabaseClient.from('clientes').select('*').order('data_criacao',{ascending:false}),
+    supabaseClient.from('recebimentos').select('*').order('data',{ascending:false})
+  ]);
+  if(clientsResult.error) throw clientsResult.error;
+  if(receiptsResult.error) throw receiptsResult.error;
+  clientes=clientsResult.data.map(clienteFromRow);
+  recebimentos=receiptsResult.data.map(recebimentoFromRow);
+  dataReady=true;
+  localBackup=null;
+  if(clientes.length===0&&recebimentos.length===0){
+    try{
+      const backup=await readLocalSnapshot();
+      if(backup.clientes.length||backup.recebimentos.length) localBackup=backup;
+    }catch(e){
+      console.warn('Não foi possível verificar dados locais para importação.',e);
+    }
+  }
+}
+async function loadAll(){
+  render();
+  try{
+    if(!window.supabase||!window.supabase.createClient){
+      throw new Error('A biblioteca do Supabase não carregou. Verifique a conexão com a internet e recarregue o app.');
+    }
+    supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+    supabaseClient.auth.onAuthStateChange((event)=>{
+      if(event==='SIGNED_OUT'){
+        currentUser=null;localMode=false;dataReady=false;showLogin=true;
+        clientes=[];recebimentos=[];render();
+      }
+    });
+    const {data,error}=await supabaseClient.auth.getSession();
+    if(error) throw error;
+    authChecking=false;
+    if(data.session){
+      currentUser=data.session.user;
+      showLogin=false;
+      try{ await loadRemoteData(); }
+      catch(e){ appLoadError=e.message||'Não foi possível carregar os dados da conta.'; }
+    }else{
+      showLogin=true;
+    }
+  }catch(e){
+    authChecking=false;
+    authMessage=e.message||'Não foi possível iniciar o Supabase.';
+    showLogin=true;
+  }
+  render();
+}
+async function persistClientes(){
+  if(localMode){
+    await saveLocalValue(STORE_CLIENTES,clientes);
+    return;
+  }
+  if(!currentUser) throw new Error('Entre na sua conta para salvar os clientes.');
+  if(!clientes.length) return;
+  const {error}=await supabaseClient.from('clientes').upsert(clientes.map(clienteToRow),{onConflict:'id'});
+  if(error) throw error;
+}
+async function persistReceb(){
+  if(localMode){
+    await saveLocalValue(STORE_RECEB,recebimentos);
+    return;
+  }
+  if(!currentUser) throw new Error('Entre na sua conta para salvar os recebimentos.');
+  if(!recebimentos.length) return;
+  const {error}=await supabaseClient.from('recebimentos').upsert(recebimentos.map(recebimentoToRow),{onConflict:'id'});
+  if(error) throw error;
+}
+function reportOperationError(action,e){
+  console.error(action,e);
+  appNotice=action+(e&&e.message?` ${e.message}`:'');
+  render();
+}
+
+async function addCliente(data){
+  const cliente = {
+    id: uid(), nome:data.nome, empresa:data.empresa||'', telefone:data.telefone||'',
+    dataFechamento:data.dataFechamento, valorAdesao:parseFloat(data.valorAdesao)||0,
+    valorRecorrencia:parseFloat(data.valorRecorrencia)||0, primeiraRecorrencia:data.primeiraRecorrencia||null,
+    socio:data.socio||'', observacoes:data.observacoes||'', status:'ativo', dataCriacao:todayStr()
+  };
+  const adesao=cliente.valorAdesao>0?{id:uid(),clienteId:cliente.id,tipo:'adesao',valor:cliente.valorAdesao,
+    data:cliente.dataFechamento,comissaoMinha:cliente.valorAdesao,comissaoSocio:0}:null;
+  try{
+    if(localMode){
+      clientes.push(cliente);
+      if(adesao) recebimentos.push(adesao);
+      await persistClientes();await persistReceb();
+    }else{
+      const {error:clientError}=await supabaseClient.from('clientes').insert(clienteToRow(cliente));
+      if(clientError) throw clientError;
+      if(adesao){
+        const {error:receiptError}=await supabaseClient.from('recebimentos').insert(recebimentoToRow(adesao));
+        if(receiptError){
+          await loadRemoteData();
+          appNotice='Cliente salvo, mas a adesão não foi registrada.'+(receiptError.message?' '+receiptError.message:'');
+          showForm=false;tab='carteira';render();return;
+        }
+      }
+      clientes.push(cliente);
+      if(adesao) recebimentos.push(adesao);
+    }
+    appNotice='';
+    showForm=false;tab='carteira';render();
+  }catch(e){
+    reportOperationError('Não foi possível salvar o cliente.',e);
+  }
+}
+async function marcarRecebido(clienteId, occ, valor){
+  if(recebFor(clienteId,occ.ocorrencia)) return;
+  const recebimento={id:uid(), clienteId, tipo:'recorrencia', ocorrencia:occ.ocorrencia, valor,
+    data:occ.data, dataRecebimento:todayStr(), comissaoMinha:valor*0.3, comissaoSocio:valor*0.7};
+  try{
+    if(localMode){
+      recebimentos.push(recebimento);
+      await persistReceb();
+    }else{
+      const {error}=await supabaseClient.from('recebimentos').insert(recebimentoToRow(recebimento));
+      if(error) throw error;
+      recebimentos.push(recebimento);
+    }
+    appNotice='';render();
+  }catch(e){ reportOperationError('Não foi possível registrar o recebimento.',e); }
+}
+async function desfazer(recebId){
+  try{
+    if(localMode){
+      recebimentos=recebimentos.filter(r=>r.id!==recebId);
+      await persistReceb();
+    }else{
+      const {error}=await supabaseClient.from('recebimentos').delete().eq('id',recebId).eq('user_id',currentUser.id);
+      if(error) throw error;
+      recebimentos=recebimentos.filter(r=>r.id!==recebId);
+    }
+    appNotice='';render();
+  }catch(e){ reportOperationError('Não foi possível desfazer o recebimento.',e); }
+}
+async function encerrarCliente(id){
+  const c=clientes.find(item=>item.id===id);
+  if(!c) return;
+  try{
+    if(localMode){
+      c.status='encerrado';
+      await persistClientes();
+    }else{
+      const {error}=await supabaseClient.from('clientes').update({status:'encerrado'}).eq('id',id).eq('user_id',currentUser.id);
+      if(error) throw error;
+      c.status='encerrado';
+    }
+    appNotice='';render();
+  }catch(e){ reportOperationError('Não foi possível encerrar o contrato.',e); }
+}
+
+// ---------- UI RENDER ----------
+function icon(name){
+  const paths={
+    dashboard:'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6',
+    carteira:'M3 7a2 2 0 012-2h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7zM16 12h.01',
+    recorrencias:'M4 4v5h5M20 20v-5h-5M4 9a8 8 0 0114-4.7M20 15a8 8 0 01-14 4.7',
+    calculadora:'M9 7h6M9 11h.01M12 11h.01M15 11h.01M9 15h.01M12 15h.01M15 15h.01M7 3h10a2 2 0 012 2v14a2 2 0 01-2 2H7a2 2 0 01-2-2V5a2 2 0 012-2z',
+    historico:'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z',
+    config:'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z'
+  };
+  const path = paths[name] || paths.dashboard;
+  return `<svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="${path}"/></svg>`;
+}
+
+function tabs(){ return [
+  ['dashboard','Dashboard'],['carteira','Minha carteira'],['recorrencias','Recorrências'],
+  ['calculadora','Calculadora'],['historico','Histórico'],['config','Config']
+];}
+
+function brandLogo(){
+  return `<picture>
+    <img class="brand-logo brand-logo-light" src="assets/logos/01-logo-principal-fundo-branco.png" alt="Squadron Finance — Controle, planeje, cresça">
+    <img class="brand-logo brand-logo-dark" src="assets/logos/08-logo-horizontal-transparente.png" alt="Squadron Finance — Controle, planeje, cresça">
+  </picture>`;
+}
+function themeToggle(){
+  const label=theme==='light'?'Ativar tema escuro':'Ativar tema claro';
+  const glyph=theme==='light'
+    ?'<path d="M12 3v2m0 14v2M5.64 5.64l1.42 1.42m9.88 9.88 1.42 1.42M3 12h2m14 0h2M5.64 18.36l1.42-1.42m9.88-9.88 1.42-1.42"/><circle cx="12" cy="12" r="4"/>'
+    :'<path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/>';
+  return `<button type="button" class="brand-toggle" onclick="toggleTheme()" aria-label="${label}" title="${label}"><svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${glyph}</svg></button>`;
+}
+function toggleTheme(){
+  const calcIds=['calcAdesao','calcRecorrencia','calcQtd'];
+  const calcValues=tab==='calculadora'?calcIds.map(id=>document.getElementById(id).value):null;
+  theme=theme==='light'?'dark':'light';
+  document.body.dataset.theme=theme;
+  document.getElementById('themeColorMeta').content=theme==='dark'?'#0B1110':'#FFFFFF';
+  try{ localStorage.setItem(STORE_THEME,theme); }
+  catch(e){ console.warn('Não foi possível salvar a preferência de tema.',e); }
+  render();
+  if(calcValues){
+    calcIds.forEach((id,index)=>{ document.getElementById(id).value=calcValues[index]; });
+    calcUpdate();
+  }
+}
+
+function layout(content){
+  return `
+  <div class="flex min-h-screen">
+    <aside class="hidden md:flex md:flex-col w-60 border-r border-[var(--border)] p-5 gap-1">
+      <div class="flex items-center gap-2 mb-6">${brandLogo()}${themeToggle()}</div>
+      ${tabs().map(([k,l])=>`<button onclick="setTab('${k}')" class="sidebar-item ${tab===k?'active':''} flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium hover:bg-[var(--card)] text-left">${icon(k)}${l}</button>`).join('')}
+    </aside>
+    <main class="app-main flex-1 px-4 pt-5 md:px-8 md:pt-8 max-w-5xl mx-auto w-full">
+      <div class="md:hidden flex items-center justify-between gap-3 mb-4">
+        <div class="max-w-[220px] w-full">${brandLogo()}</div>${themeToggle()}
+      </div>
+      ${appNotice?`<div class="card p-3 mb-4 text-sm text-[var(--red)]" role="alert">${escapeHtml(appNotice)}</div>`:''}
+      ${!localMode&&currentUser&&localBackup&&clientes.length===0?`<div class="card p-4 mb-4 text-sm">
+        <div class="font-semibold mb-1">Encontramos dados salvos neste aparelho</div>
+        <p class="text-[var(--textSec)] mb-3">${localBackup.clientes.length} cliente(s) e ${localBackup.recebimentos.length} recebimento(s). Você pode importar uma cópia para sua conta; os dados locais não serão apagados.</p>
+        <button class="btn-primary px-4 py-2 text-sm" onclick="importLocalBackup()">Importar para minha conta</button>
+      </div>`:''}
+      ${!storageOk?'<div class="card p-3 mb-4 text-sm text-[var(--red)]">Não foi possível carregar dados salvos. Novas alterações podem não ser guardadas.</div>':''}
+      ${content}
+    </main>
+  </div>
+  <nav class="mobile-nav md:hidden fixed bottom-0 left-0 right-0 border-t border-[var(--border)] flex justify-around py-2" style="padding-bottom:calc(env(safe-area-inset-bottom,0px) + 6px)">
+    ${tabs().map(([k,l])=>`<button onclick="setTab('${k}')" class="navitem ${tab===k?'active':''} flex-1 min-w-0 flex flex-col items-center text-[10px] gap-1 px-0.5">${icon(k)}<span class="truncate w-full text-center">${l.split(' ')[0]}</span></button>`).join('')}
+  </nav>`;
+}
+
+function kpi(label,val,color){
+  return `<div class="card p-4 fade"><div class="text-xs text-[var(--textSec)] mb-1">${label}</div><div class="text-2xl font-extrabold" style="color:${color||'var(--text)'}">${val}</div></div>`;
+}
+
+function dashboardView(){
+  const ativos = clientes.filter(c=>c.status==='ativo');
+  const totalAdesoes = recebimentos.filter(r=>r.tipo==='adesao').reduce((s,r)=>s+r.valor,0);
+  const totalRecReceb = recebimentos.filter(r=>r.tipo==='recorrencia').reduce((s,r)=>s+r.comissaoMinha,0);
+  const minhaReceita = recebimentos.reduce((s,r)=>s+r.comissaoMinha,0);
+  const comissaoMensalAtiva=ativos.reduce((s,c)=>s+c.valorRecorrencia*0.3,0);
+  let pendente=0, prox14=0, atrasado=0;
+  const limit14 = new Date(); limit14.setDate(limit14.getDate()+14);
+  const proximos=[];
+  ativos.forEach(c=>{
+    schedule(c).forEach(occ=>{
+      const st = statusOcorrencia(c,occ);
+      const minhaComissao=c.valorRecorrencia*0.3;
+      if(st==='atrasado') atrasado+=minhaComissao;
+      if(st==='hoje'||st==='avencer'){
+        const dataVencimento=new Date(occ.data+'T00:00:00');
+        if(dataVencimento<=limit14){
+          prox14+=minhaComissao;
+          proximos.push({nome:c.nome, valor:minhaComissao, data:occ.data, status:st});
+        }
+      }
+    });
+  });
+  proximos.sort((a,b)=>a.data.localeCompare(b.data));
+  pendente+=prox14+atrasado;
+
+  return `
+  <h1 class="text-xl font-bold mb-4">Dashboard</h1>
+  <div class="grid grid-cols-2 md:grid-cols-3 gap-3 mb-6">
+    ${kpi('Clientes ativos', ativos.length)}
+    ${kpi('Recebido em adesões', fmtBRL(totalAdesoes))}
+    ${kpi('Minha comissão recebida (30%)', fmtBRL(totalRecReceb))}
+    ${kpi('Minha receita total', fmtBRL(minhaReceita), 'var(--green)')}
+    ${kpi('Comissão mensal ativa', fmtBRL(comissaoMensalAtiva), 'var(--green)')}
+    ${kpi('Comissão prevista em 14 dias', fmtBRL(prox14))}
+  </div>
+  <div class="card p-4 mb-6">
+    <div class="font-semibold mb-3 text-sm">Resumo financeiro</div>
+    <div class="flex justify-between text-sm py-1"><span class="text-[var(--textSec)]">Minha receita recebida</span><span class="font-semibold">${fmtBRL(minhaReceita)}</span></div>
+    <div class="flex justify-between text-sm py-1"><span class="text-[var(--textSec)]">A receber</span><span class="font-semibold">${fmtBRL(pendente)}</span></div>
+    <div class="flex justify-between text-sm py-1"><span class="text-[var(--textSec)]">Atrasado</span><span class="font-semibold text-[var(--red)]">${fmtBRL(atrasado)}</span></div>
+  </div>
+  <div class="card p-4">
+    <div class="font-semibold mb-3 text-sm">Próximas comissões (30%)</div>
+    ${proximos.length===0?'<div class="text-sm text-[var(--textSec)]">Nada por aqui.</div>':proximos.slice(0,8).map(p=>`
+      <div class="flex justify-between items-center py-2 border-b border-[var(--border)] last:border-0 text-sm">
+        <div><div class="font-medium">${p.nome}</div><div class="text-xs text-[var(--textSec)]">${fmtDate(p.data)}</div></div>
+        <div class="text-right"><div class="font-semibold">${fmtBRL(p.valor)}</div><div class="text-[10px] text-[var(--textSec)]">Sua parte</div>${statusBadge(p.status)}</div>
+      </div>`).join('')}
+  </div>`;
+}
+
+function statusBadge(st){
+  const map={recebido:['chip-ok','Recebido'],atrasado:['chip-late','Atrasado'],hoje:['chip-warn','Vence hoje'],avencer:['','A vencer']};
+  const [cls,label]=map[st]||['',''];
+  return `<span class="text-[10px] px-2 py-0.5 rounded-full ${cls} inline-block mt-0.5">${label}</span>`;
+}
+
+function clienteStatusChip(c){
+  const map={ativo:['chip-ok','Ativo'],inadimplente:['chip-late','Inadimplente'],encerrado:['','Encerrado']};
+  const [cls,label]=map[c.status]||['',''];
+  return `<span class="text-[10px] px-2 py-0.5 rounded-full ${cls}">${label}</span>`;
+}
+
+function carteiraView(){
+  if(selectedClienteId){
+    const c = clientes.find(x=>x.id===selectedClienteId);
+    if(!c){selectedClienteId=null;} else {
+      const totalReceb = recebimentos.filter(r=>r.clienteId===c.id).reduce((s,r)=>s+r.valor,0);
+      const hist = recebimentos.filter(r=>r.clienteId===c.id).sort((a,b)=>b.data.localeCompare(a.data));
+      return `
+      <button onclick="selectedClienteId=null;render()" class="text-sm text-[var(--textSec)] mb-3">&larr; Voltar</button>
+      <div class="card p-4 mb-4">
+        <div class="flex justify-between items-start"><div><div class="text-lg font-bold">${c.nome}</div><div class="text-sm text-[var(--textSec)]">${c.empresa||''}</div></div>${clienteStatusChip(c)}</div>
+        <div class="grid grid-cols-2 gap-3 mt-4 text-sm">
+          <div><div class="text-[var(--textSec)] text-xs">Adesão</div><div class="font-semibold">${fmtBRL(c.valorAdesao)}</div></div>
+          <div><div class="text-[var(--textSec)] text-xs">Recorrência</div><div class="font-semibold">${fmtBRL(c.valorRecorrencia)}</div></div>
+          <div><div class="text-[var(--textSec)] text-xs">Fechamento</div><div class="font-semibold">${fmtDate(c.dataFechamento)}</div></div>
+          <div><div class="text-[var(--textSec)] text-xs">Total recebido</div><div class="font-semibold text-[var(--green)]">${fmtBRL(totalReceb)}</div></div>
+        </div>
+        ${c.observacoes?`<div class="text-xs text-[var(--textSec)] mt-3">${c.observacoes}</div>`:''}
+        ${c.status==='ativo'?`<button onclick="if(confirm('Encerrar contrato?')) encerrarCliente('${c.id}')" class="mt-4 text-xs text-[var(--red)] font-medium">Encerrar contrato</button>`:''}
+      </div>
+      <div class="card p-4">
+        <div class="font-semibold text-sm mb-3">Histórico de pagamentos</div>
+        ${hist.length===0?'<div class="text-sm text-[var(--textSec)]">Sem lançamentos.</div>':hist.map(r=>`
+          <div class="flex justify-between py-2 border-b border-[var(--border)] last:border-0 text-sm">
+            <div><div class="font-medium">${r.tipo==='adesao'?'Adesão':'Recorrência'}</div><div class="text-xs text-[var(--textSec)]">${fmtDate(r.data)}</div></div>
+            <div class="font-semibold">${fmtBRL(r.valor)}</div>
+          </div>`).join('')}
+      </div>`;
+    }
+  }
+  return `
+  <div class="flex justify-between items-center mb-4">
+    <h1 class="text-xl font-bold">Minha carteira</h1>
+    <button onclick="showForm=true;render()" class="btn-primary px-4 py-2.5 text-sm">+ Novo cliente</button>
+  </div>
+  ${showForm?clienteForm():''}
+  <div class="flex flex-col gap-3">
+    ${clientes.length===0?'<div class="card p-6 text-center text-sm text-[var(--textSec)]">Nenhum cliente cadastrado ainda.</div>':clientes.map(c=>{
+      const totalReceb = recebimentos.filter(r=>r.clienteId===c.id).reduce((s,r)=>s+r.valor,0);
+      return `<div class="card p-4 flex justify-between items-center cursor-pointer" onclick="selectedClienteId='${c.id}';render()">
+        <div><div class="font-semibold">${c.nome}</div><div class="text-xs text-[var(--textSec)]">${c.empresa||''} • Recorrência ${fmtBRL(c.valorRecorrencia)}</div></div>
+        <div class="text-right">${clienteStatusChip(c)}<div class="text-xs text-[var(--textSec)] mt-1">${fmtBRL(totalReceb)} recebido</div></div>
+      </div>`;
+    }).join('')}
+  </div>`;
+}
+
+function clienteForm(){
+  return `
+  <form id="clienteForm" class="card client-form mb-5 fade" onsubmit="return submitCliente(event)">
+    <div class="client-form-header">
+      <div><div class="client-form-title">Novo cliente</div><div class="client-form-subtitle">Preencha os dados do cliente e do contrato.</div></div>
+      <button type="button" class="client-form-close" onclick="showForm=false;render()" aria-label="Fechar cadastro">&times;</button>
+    </div>
+    <section class="client-form-section">
+      <div class="client-form-section-title">Informações do cliente</div>
+      <div class="client-form-fields">
+        <label class="client-form-field"><span>Nome do cliente <span class="client-form-required">*</span></span>
+          <input name="nome" autocomplete="name" placeholder="Ex.: Ana Silva" required>
+        </label>
+        <div class="client-form-grid">
+          <label class="client-form-field">Empresa <span class="client-form-helper">Opcional</span>
+            <input name="empresa" autocomplete="organization" placeholder="Nome da empresa">
+          </label>
+          <label class="client-form-field">Telefone / WhatsApp <span class="client-form-helper">Opcional</span>
+            <input type="tel" name="telefone" autocomplete="tel" inputmode="tel" placeholder="(00) 00000-0000">
+          </label>
+        </div>
+      </div>
+    </section>
+    <section class="client-form-section">
+      <div class="client-form-section-title">Contrato e valores</div>
+      <div class="client-form-fields">
+        <label class="client-form-field"><span>Data de fechamento <span class="client-form-required">*</span></span>
+          <input type="date" name="dataFechamento" required value="${todayStr()}">
+        </label>
+        <div class="client-form-grid">
+          <label class="client-form-field">Adesão
+            <span class="client-currency"><span class="client-currency-prefix">R$</span><input type="number" min="0" step="0.01" inputmode="decimal" name="valorAdesao" placeholder="0,00"></span>
+          </label>
+          <label class="client-form-field">Mensalidade
+            <span class="client-currency"><span class="client-currency-prefix">R$</span><input type="number" min="0" step="0.01" inputmode="decimal" name="valorRecorrencia" placeholder="0,00"></span>
+          </label>
+        </div>
+        <label class="client-form-field">Primeira recorrência <span class="client-form-helper">Opcional</span>
+          <input type="date" name="primeiraRecorrencia">
+          <span class="client-form-helper">Se deixar em branco, será considerada 14 dias após o fechamento.</span>
+        </label>
+      </div>
+    </section>
+    <section class="client-form-section">
+      <div class="client-form-section-title">Acompanhamento</div>
+      <div class="client-form-fields">
+        <label class="client-form-field">Sócio responsável <span class="client-form-helper">Opcional</span>
+          <input name="socio" placeholder="Nome do sócio">
+        </label>
+        <label class="client-form-field">Observações <span class="client-form-helper">Opcional</span>
+          <textarea name="observacoes" placeholder="Anotações importantes sobre o cliente ou contrato" rows="3"></textarea>
+        </label>
+      </div>
+    </section>
+    <div class="client-form-actions">
+      <button type="submit" class="btn-primary flex-1 text-sm">Cadastrar cliente</button>
+      <button type="button" onclick="showForm=false;render()" class="client-form-secondary">Cancelar</button>
+    </div>
+  </form>`;
+}
+function submitCliente(e){
+  e.preventDefault();
+  const f = new FormData(e.target);
+  addCliente(Object.fromEntries(f.entries()));
+  return false;
+}
+
+function recorrenciasView(){
+  const ativos = clientes.filter(c=>c.status==='ativo');
+  const groups = {atrasado:[], hoje:[], avencer:[], recebido:[]};
+  ativos.forEach(c=>{
+    schedule(c,1).forEach(occ=>{
+      const st = statusOcorrencia(c,occ);
+      groups[st].push({c,occ,st});
+    });
+  });
+  groups.avencer.sort((a,b)=>a.occ.data.localeCompare(b.occ.data));
+  groups.recebido.sort((a,b)=>b.occ.data.localeCompare(a.occ.data));
+
+  function row(item){
+    const {c,occ,st}=item;
+    const minha = c.valorRecorrencia*0.3, socio = c.valorRecorrencia*0.7;
+    const r = recebFor(c.id, occ.ocorrencia);
+    return `<div class="card p-4 mb-3 fade">
+      <div class="flex justify-between items-start">
+        <div><div class="font-semibold">${c.nome}</div><div class="text-xs text-[var(--textSec)]">${fmtDate(occ.data)}</div></div>
+        ${statusBadge(st)}
+      </div>
+      <div class="grid grid-cols-3 gap-2 mt-3 text-xs">
+        <div><div class="text-[var(--textSec)]">Total</div><div class="font-semibold">${fmtBRL(c.valorRecorrencia)}</div></div>
+        <div><div class="text-[var(--textSec)]">Minha (30%)</div><div class="font-semibold text-[var(--green)]">${fmtBRL(minha)}</div></div>
+        <div><div class="text-[var(--textSec)]">Sócio (70%)</div><div class="font-semibold">${fmtBRL(socio)}</div></div>
+      </div>
+      ${st==='recebido'?`<button onclick="desfazer('${r.id}')" class="mt-3 text-xs text-[var(--red)] font-medium">Desfazer recebimento</button>`
+        :`<button onclick="marcarRecebido('${c.id}',${JSON.stringify(occ).replace(/"/g,'&quot;')},${c.valorRecorrencia})" class="btn-primary w-full py-2 text-sm mt-3">Marcar como recebido</button>`}
+    </div>`;
+  }
+  function section(title,key){
+    if(groups[key].length===0) return '';
+    return `<div class="mb-5"><div class="text-sm font-bold mb-2 text-[var(--textSec)] uppercase tracking-wide">${title} (${groups[key].length})</div>${groups[key].map(row).join('')}</div>`;
+  }
+  return `<h1 class="text-xl font-bold mb-4">Recorrências</h1>
+  ${section('Atrasados','atrasado')}
+  ${section('Vence hoje','hoje')}
+  ${section('A vencer','avencer')}
+  ${section('Recebidos','recebido')}
+  ${Object.values(groups).every(g=>g.length===0)?'<div class="card p-6 text-center text-sm text-[var(--textSec)]">Nenhuma recorrência encontrada.</div>':''}`;
+}
+
+function calculadoraView(){
+  return `<h1 class="text-xl font-bold mb-4">Calculadora</h1>
+  <div class="card p-4 flex flex-col gap-3 mb-4">
+    <div><div class="calc-section-title">Dados do contrato</div><div class="calc-section-note">Informe os valores por cliente</div></div>
+    <label class="calc-field">Adesão por cliente
+      <input type="number" step="0.01" id="calcAdesao" placeholder="R$ 0,00" oninput="calcUpdate()">
+    </label>
+    <label class="calc-field">Mensalidade por cliente
+      <input type="number" step="0.01" id="calcRecorrencia" placeholder="R$ 0,00" oninput="calcUpdate()">
+    </label>
+    <label class="calc-field">Quantidade de clientes
+      <input type="number" id="calcQtd" min="0" step="1" placeholder="1" value="1" oninput="calcUpdate()">
+    </label>
+  </div>
+  <div id="calcResult"></div>`;
+}
+function calcUpdate(){
+  const ad = parseFloat(document.getElementById('calcAdesao').value)||0;
+  const rec = parseFloat(document.getElementById('calcRecorrencia').value)||0;
+  const qtd = parseInt(document.getElementById('calcQtd').value)||0;
+  const totalAdesao = ad*qtd, totalRec = rec*qtd;
+  const minhaRec = totalRec*0.3, socioRec = totalRec*0.7;
+  document.getElementById('calcResult').innerHTML = `
+    <div class="card calc-hero mb-3">
+      <div class="calc-kicker">Estimativa do primeiro mês</div>
+      <div class="calc-hero-amount">${fmtBRL(totalAdesao+minhaRec)}</div>
+      <div class="calc-breakdown">
+        <div class="calc-breakdown-item"><div class="calc-breakdown-label">Adesão (100%)</div><div class="calc-breakdown-value">${fmtBRL(totalAdesao)}</div></div>
+        <div class="calc-breakdown-plus">+</div>
+        <div class="calc-breakdown-item"><div class="calc-breakdown-label">Sua comissão (30%)</div><div class="calc-breakdown-value">${fmtBRL(minhaRec)}</div></div>
+      </div>
+    </div>
+    <div class="card p-4 mb-3">
+      <div class="flex items-start justify-between gap-2">
+        <div><div class="calc-section-title">Comissão recorrente</div><div class="calc-section-note">Recebida mensalmente enquanto ativo</div></div>
+        <div class="calc-total-pill">Total ${fmtBRL(totalRec)}</div>
+      </div>
+      <div class="calc-split-bar" role="img" aria-label="Divisão da recorrência: 30% para você e 70% para o sócio">
+        <div class="calc-split-you"></div><div class="calc-split-partner"></div>
+      </div>
+      <div class="calc-split-values">
+        <div><div class="calc-split-label">Sua parte <strong>30%</strong></div><div class="calc-split-value you">${fmtBRL(minhaRec)}</div></div>
+        <div><div class="calc-split-label">Parte do sócio <strong>70%</strong></div><div class="calc-split-value">${fmtBRL(socioRec)}</div></div>
+      </div>
+    </div>
+    <div class="card p-4 mb-3">
+      <div class="calc-section-title mb-3">Sua comissão recorrente acumulada</div>
+      <div class="calc-projection-grid">
+        <div class="calc-projection-item"><div class="calc-projection-term">3 meses</div><div class="calc-projection-value">${fmtBRL(minhaRec*3)}</div></div>
+        <div class="calc-projection-item"><div class="calc-projection-term">6 meses</div><div class="calc-projection-value">${fmtBRL(minhaRec*6)}</div></div>
+        <div class="calc-projection-item"><div class="calc-projection-term">12 meses</div><div class="calc-projection-value">${fmtBRL(minhaRec*12)}</div></div>
+      </div>
+      <div class="calc-projection-footnote">Considera apenas seus 30% da mensalidade, sem incluir a adesão. Projeção válida enquanto os contratos permanecerem ativos.</div>
+    </div>`;
+}
+
+function historicoView(){
+  const all = recebimentos.slice().sort((a,b)=>b.data.localeCompare(a.data));
+  return `<h1 class="text-xl font-bold mb-4">Histórico financeiro</h1>
+  <div class="flex flex-col gap-2">
+  ${all.length===0?'<div class="card p-6 text-center text-sm text-[var(--textSec)]">Sem movimentações ainda.</div>':all.map(r=>{
+    const c = clientes.find(x=>x.id===r.clienteId);
+    return `<div class="card p-4 flex justify-between items-center">
+      <div><div class="font-medium text-sm">${c?c.nome:'Cliente removido'} — ${r.tipo==='adesao'?'Adesão':'Recorrência'}</div><div class="text-xs text-[var(--textSec)]">${fmtDate(r.data)} • Minha: ${fmtBRL(r.comissaoMinha)} • Sócio: ${fmtBRL(r.comissaoSocio)}</div></div>
+      <div class="font-semibold">${fmtBRL(r.valor)}</div>
+    </div>`;
+  }).join('')}
+  </div>`;
+}
+
+function configView(){
+  return `<h1 class="text-xl font-bold mb-4">Configurações</h1>
+  <div class="card p-4">
+    <div class="theme-setting text-sm mb-4"><span>Aparência do sistema</span>${themeToggle()}</div>
+    ${currentUser?`<div class="text-sm text-[var(--textSec)] mb-3">Sincronizado com Supabase para <strong>${escapeHtml(currentUser.email)}</strong>.</div>
+      <button onclick="signOut()" class="text-sm text-[var(--red)] font-medium mb-3">Sair da conta</button>`:
+      `<div class="text-sm text-[var(--textSec)] mb-3">Modo local: os dados ficam apenas neste aparelho/navegador.</div>
+      <button onclick="openLoginScreen()" class="text-sm text-[var(--green)] font-medium mb-3">Conectar à minha conta Supabase</button>`}
+    <button onclick="if(confirm('Apagar todos os dados? Essa ação não pode ser desfeita.')) resetAll()" class="text-sm text-[var(--red)] font-medium">Apagar todos os dados</button>
+  </div>`;
+}
+function authCheckingView(){
+  return `<div class="auth-page"><div class="auth-logo">${brandLogo()}</div><section class="auth-card text-center">
+    <div class="auth-title">Conectando com segurança</div>
+    <p class="auth-description mb-0">Verificando sua sessão do Supabase...</p>
+  </section></div>`;
+}
+function dataErrorView(){
+  return `<div class="auth-page"><div class="auth-logo">${brandLogo()}</div><section class="auth-card">
+    <h1 class="auth-title">Não foi possível carregar seus dados</h1>
+    <p class="auth-status auth-error" role="alert">${escapeHtml(appLoadError)}</p>
+    <button class="btn-primary auth-submit" onclick="retryDataLoad()">Tentar novamente</button>
+    <button class="auth-local w-full" onclick="signOut()">Voltar</button>
+  </section></div>`;
+}
+function loginView(){
+  return `<div class="auth-page">
+    <div class="auth-logo">${brandLogo()}</div>
+    <section class="auth-card">
+      <h1 class="auth-title">Bem-vindo de volta</h1>
+      <p class="auth-description">Entre para acessar sua carteira e acompanhar suas comissões.</p>
+      <form onsubmit="return submitLogin(event)">
+        <div class="auth-fields">
+          <label class="auth-field">E-mail
+            <input type="email" name="email" autocomplete="username" placeholder="voce@exemplo.com" required>
+          </label>
+          <label class="auth-field">Senha
+            <input type="password" name="password" autocomplete="current-password" placeholder="Sua senha" required>
+          </label>
+        </div>
+        <button type="submit" class="btn-primary auth-submit">Entrar</button>
+        ${authMessage?`<p class="auth-status auth-error" role="alert">${escapeHtml(authMessage)}</p>`:''}
+        <p id="authStatus" class="auth-status auth-info" role="status" hidden></p>
+      </form>
+      <div class="auth-security"><span aria-hidden="true">●</span> Acesso pessoal e protegido pelo Supabase</div>
+    </section>
+    <button type="button" class="auth-local" onclick="enterLocalMode()">Continuar no modo local neste aparelho</button>
+  </div>`;
+}
+async function submitLogin(e){
+  e.preventDefault();
+  const form=e.target;
+  const button=form.querySelector('button[type="submit"]');
+  const status=document.getElementById('authStatus');
+  if(!supabaseClient){
+    status.textContent='A conexão com o Supabase não foi inicializada. Recarregue o app e tente novamente.';
+    status.hidden=false;
+    return false;
+  }
+  button.disabled=true;button.textContent='Entrando...';
+  status.textContent='Validando seu acesso...';status.hidden=false;
+  try{
+    const {data,error}=await supabaseClient.auth.signInWithPassword({
+      email:form.elements.email.value.trim(),password:form.elements.password.value
+    });
+    if(error) throw error;
+    currentUser=data.user;localMode=false;showLogin=false;authMessage='';appLoadError='';
+    try{
+      await loadRemoteData();
+    }catch(err){
+      dataReady=false;
+      appLoadError=err.message||'Não foi possível carregar os dados da conta.';
+    }
+    render();
+  }catch(error){
+    button.disabled=false;button.textContent='Entrar';
+    status.textContent=error.message==='Invalid login credentials'?'E-mail ou senha incorretos.':error.message;
+  }
+  return false;
+}
+async function enterLocalMode(){
+  localMode=true;currentUser=null;showLogin=false;appLoadError='';
+  try{
+    await loadLocalData();
+  }catch(e){
+    dataReady=false;appLoadError=e.message||'Não foi possível ler os dados deste aparelho.';
+  }
+  document.body.classList.remove('auth-screen');
+  document.getElementById('themeColorMeta').content=theme==='dark'?'#0B1110':'#FFFFFF';
+  render();
+}
+function openLoginScreen(){
+  localMode=false;showLogin=true;authMessage='';render();
+}
+async function retryDataLoad(){
+  appLoadError='';
+  try{
+    if(localMode) await loadLocalData();
+    else await loadRemoteData();
+  }catch(e){
+    dataReady=false;appLoadError=e.message||'Não foi possível carregar os dados.';
+  }
+  render();
+}
+async function importLocalBackup(){
+  if(!currentUser||!localBackup) return;
+  try{
+    if(localBackup.clientes.length){
+      const {error}=await supabaseClient.from('clientes').upsert(localBackup.clientes.map(clienteToRow),{onConflict:'id'});
+      if(error) throw error;
+    }
+    if(localBackup.recebimentos.length){
+      const {error}=await supabaseClient.from('recebimentos').upsert(localBackup.recebimentos.map(recebimentoToRow),{onConflict:'id'});
+      if(error) throw error;
+    }
+    appNotice='';await loadRemoteData();
+  }catch(e){
+    reportOperationError('Não foi possível importar os dados locais.',e);
+    return;
+  }
+  render();
+}
+async function signOut(){
+  if(localMode){
+    localMode=false;dataReady=false;showLogin=true;appLoadError='';render();return;
+  }
+  if(!supabaseClient){showLogin=true;render();return;}
+  const {error}=await supabaseClient.auth.signOut();
+  if(error){
+    reportOperationError('Não foi possível sair da conta.',error);
+    return;
+  }
+  currentUser=null;dataReady=false;showLogin=true;clientes=[];recebimentos=[];render();
+}
+async function resetAll(){
+  try{
+    if(localMode){
+      await saveLocalValue(STORE_CLIENTES,[]);
+      await saveLocalValue(STORE_RECEB,[]);
+    }else if(currentUser){
+      const {error}=await supabaseClient.from('clientes').delete().eq('user_id',currentUser.id);
+      if(error) throw error;
+    }else{
+      throw new Error('Entre na sua conta antes de apagar dados sincronizados.');
+    }
+    clientes=[];recebimentos=[];appNotice='';render();
+  }catch(e){ reportOperationError('Não foi possível apagar os dados.',e); }
+}
+
+function setTab(t){ tab=t; selectedClienteId=null; showForm=false; render(); }
+
+function render(){
+  if(authChecking){
+    document.body.classList.add('auth-screen');
+    document.getElementById('themeColorMeta').content='#FFFFFF';
+    document.getElementById('app').innerHTML=authCheckingView();
+    return;
+  }
+  if(showLogin){
+    document.body.classList.add('auth-screen');
+    document.getElementById('themeColorMeta').content='#FFFFFF';
+    document.getElementById('app').innerHTML=loginView();
+    return;
+  }
+  if(!dataReady){
+    document.body.classList.add('auth-screen');
+    document.getElementById('themeColorMeta').content='#FFFFFF';
+    document.getElementById('app').innerHTML=dataErrorView();
+    return;
+  }
+  document.body.classList.remove('auth-screen');
+  let content='';
+  if(tab==='dashboard') content=dashboardView();
+  else if(tab==='carteira') content=carteiraView();
+  else if(tab==='recorrencias') content=recorrenciasView();
+  else if(tab==='calculadora') content=calculadoraView();
+  else if(tab==='historico') content=historicoView();
+  else if(tab==='config') content=configView();
+  document.getElementById('app').innerHTML = layout(content);
+  if(tab==='calculadora') calcUpdate();
+}
+
+loadAll();
+</script>
+</body>
+</html>
