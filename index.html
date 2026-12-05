@@ -109,6 +109,8 @@
   body.auth-screen .brand-logo-dark{display:none;}
   body.auth-screen input{background:#fff;color:#111827;}
   .auth-page{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:28px 16px 40px;background:#fff;color:#111827;}
+  .auth-page.auth-login{background:#fff url('assets/images/login-growth-background.png') center center/cover no-repeat;}
+  @media(max-width:600px){.auth-page.auth-login{background-position:82% center;}}
   .auth-logo{width:min(250px,75vw);}
   .auth-card{width:min(100%,420px);padding:26px;background:#fff;border:1px solid #E5E7EB;border-radius:22px;box-shadow:0 20px 60px rgba(15,23,42,.08);}
   .auth-title{font-size:24px;line-height:1.2;font-weight:800;letter-spacing:-.04em;margin:0;}
@@ -123,7 +125,7 @@
   .auth-status.auth-error{background:#FEF2F2;color:#991B1B;}
   .auth-status.auth-info{background:#EFF6FF;color:#1D4ED8;}
   .auth-security{display:flex;align-items:center;justify-content:center;gap:7px;color:#6B7280;font-size:11px;margin-top:18px;}
-  .auth-local{border:0;background:transparent;color:#15803D;font-size:13px;font-weight:700;padding:8px 12px;}
+  .auth-local{border:0;border-radius:999px;background:rgba(255,255,255,.9);box-shadow:0 4px 16px rgba(15,23,42,.06);color:#15803D;font-size:13px;font-weight:700;padding:10px 16px;}
 </style>
 </head>
 <body class="min-h-screen">
@@ -819,7 +821,7 @@ function dataErrorView(){
   </section></div>`;
 }
 function loginView(){
-  return `<div class="auth-page">
+  return `<div class="auth-page auth-login">
     <div class="auth-logo">${brandLogo()}</div>
     <section class="auth-card">
       <h1 class="auth-title">Bem-vindo de volta</h1>
