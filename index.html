@@ -45,7 +45,7 @@
   .fade{animation:fadeIn .25s ease both;}
   @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
   ::-webkit-scrollbar{width:0;height:0;}
-  input:not([type="checkbox"]):not([type="radio"]),select,textarea{background:var(--bg);color:var(--text);border:2px solid var(--border);border-radius:12px;padding:12px 16px;font-size:15px;line-height:1.35;width:100%;min-height:48px;}
+  input:not([type="checkbox"]):not([type="radio"]),body select,body textarea{background:var(--bg);color:var(--text);border:2px solid var(--border);border-radius:12px;padding:12px 16px;font-size:15px;line-height:1.35;width:100%;min-width:0;max-width:100%;min-height:48px;}
   input:focus,select:focus,textarea:focus{outline:2px solid var(--green);border-color:var(--green);}
   .navitem.active{color:var(--green);}
   .navitem{color:var(--textSec);}
@@ -97,13 +97,13 @@
   .client-form-field textarea{resize:vertical;min-height:84px;}
   .client-form-required{color:var(--red);}
   .client-form-helper{font-size:11px;font-weight:400;color:var(--textSec);line-height:1.45;}
-  .client-currency{position:relative;}
+  .client-currency{position:relative;display:block;width:100%;min-width:0;}
   .client-currency-prefix{position:absolute;left:13px;top:50%;transform:translateY(-50%);font-size:13px;font-weight:600;color:var(--textSec);pointer-events:none;}
-  .client-currency input{padding-left:40px;}
+  .client-form-field .client-currency input{padding-left:40px;}
   .client-form-actions{display:flex;gap:10px;padding:16px 20px;}
   .client-form-actions button{min-height:46px;}
   .client-form-secondary{flex:1;border:1px solid var(--border);border-radius:14px;background:var(--bg);color:var(--text);font-size:13px;font-weight:600;}
-  @media(max-width:360px){.client-form-grid{grid-template-columns:1fr;}}
+  @media(max-width:480px){.client-form-grid{grid-template-columns:minmax(0,1fr);}}
   body.auth-screen{--bg:#FFFFFF;--green:#16A34A;--greenSoft:#DCFCE7;--text:#111827;--textSec:#6B7280;--card:#FFFFFF;--border:#E5E7EB;color-scheme:light;}
   body.auth-screen{position:fixed;inset:0;width:100%;height:100vh;height:100dvh;min-height:0;overflow:hidden;overscroll-behavior:none;touch-action:none;}
   body.auth-screen #app{width:100%;height:100%;overflow:hidden;}
