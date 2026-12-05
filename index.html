@@ -191,7 +191,6 @@ function addMonthsClamped(baseDate, n, targetDay){
   return new Date(y,m,day);
 }
 function primeiraRecorrenciaDate(cliente){
-  if(cliente.primeiraRecorrencia) return new Date(cliente.primeiraRecorrencia+'T00:00:00');
   const d = new Date(cliente.dataFechamento+'T00:00:00');
   d.setDate(d.getDate()+14);
   return d;
@@ -383,7 +382,7 @@ async function addCliente(data){
   const cliente = {
     id: uid(), nome:data.nome, empresa:data.empresa||'', telefone:data.telefone||'',
     dataFechamento:data.dataFechamento, valorAdesao:parseFloat(data.valorAdesao)||0,
-    valorRecorrencia:parseFloat(data.valorRecorrencia)||0, primeiraRecorrencia:data.primeiraRecorrencia||null,
+    valorRecorrencia:parseFloat(data.valorRecorrencia)||0,
     socio:data.socio||'', observacoes:data.observacoes||'', status:'ativo', dataCriacao:todayStr()
   };
   const adesao=cliente.valorAdesao>0?{id:uid(),clienteId:cliente.id,tipo:'adesao',valor:cliente.valorAdesao,
@@ -776,6 +775,7 @@ function clienteForm(){
       <div class="client-form-fields">
         <label class="client-form-field"><span>Data de fechamento <span class="client-form-required">*</span></span>
           <input type="date" name="dataFechamento" required value="${todayStr()}">
+          <span class="client-form-helper">Adesão no fechamento; primeira comissão de 30% em 14 dias e as próximas mensalmente no mesmo dia.</span>
         </label>
         <div class="client-form-grid">
           <label class="client-form-field">Adesão
@@ -785,10 +785,6 @@ function clienteForm(){
             <span class="client-currency"><span class="client-currency-prefix">R$</span><input type="number" min="0" step="0.01" inputmode="decimal" name="valorRecorrencia" placeholder="0,00"></span>
           </label>
         </div>
-        <label class="client-form-field">Primeira recorrência <span class="client-form-helper">Opcional</span>
-          <input type="date" name="primeiraRecorrencia">
-          <span class="client-form-helper">Se deixar em branco, será considerada 14 dias após o fechamento.</span>
-        </label>
       </div>
     </section>
     <section class="client-form-section">
