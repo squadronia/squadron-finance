@@ -116,6 +116,8 @@
   .auth-fields{display:flex;flex-direction:column;gap:16px;}
   .auth-field{display:flex;flex-direction:column;gap:7px;font-size:12px;font-weight:700;color:#374151;}
   .auth-field input{min-height:48px;}
+  .auth-remember{display:flex;align-items:center;gap:8px;margin-top:16px;color:#4B5563;font-size:12px;font-weight:600;cursor:pointer;}
+  .auth-remember input{width:16px;height:16px;min-height:0;margin:0;accent-color:#16A34A;}
   .auth-submit{width:100%;min-height:48px;margin-top:20px;font-size:14px;}
   .auth-status{border-radius:12px;background:#FEF3C7;color:#92400E;font-size:12px;line-height:1.5;padding:11px 12px;margin:14px 0 0;}
   .auth-status.auth-error{background:#FEF2F2;color:#991B1B;}
@@ -128,17 +130,21 @@
 <div id="app"></div>
 
 <script>
-const STORE_CLIENTES='squadron:clientes', STORE_RECEB='squadron:recebimentos', STORE_THEME='squadron:theme';
+const STORE_CLIENTES='squadron:clientes', STORE_RECEB='squadron:recebimentos', STORE_THEME='squadron:theme', STORE_REMEMBER_SESSION='squadron:rememberSession';
 const SUPABASE_URL='https://opxrionsdxnwpwgbtjgo.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_NBuVHuM0JrsCgJdqUIcjKQ_YLSmSM3U';
-let supabaseClient=null, currentUser=null, localMode=false, dataReady=false, authChecking=true;
+let supabaseClient=null, authSubscription=null, currentUser=null, localMode=false, dataReady=false, authChecking=true;
 let clientes=[], recebimentos=[], tab='dashboard', storageOk=true, selectedClienteId=null, showForm=false, theme='light', showLogin=true;
-let authMessage='', appLoadError='', appNotice='', localBackup=null;
+let authMessage='', appLoadError='', appNotice='', localBackup=null, rememberSession=true;
 
 try{
   const savedTheme=localStorage.getItem(STORE_THEME);
   if(savedTheme==='dark'||savedTheme==='light') theme=savedTheme;
 }catch(e){ console.warn('Não foi possível carregar a preferência de tema.',e); }
+try{
+  const savedRememberSession=localStorage.getItem(STORE_REMEMBER_SESSION);
+  if(savedRememberSession==='true'||savedRememberSession==='false') rememberSession=savedRememberSession==='true';
+}catch(e){ console.warn('Não foi possível carregar a preferência de sessão.',e); }
 document.body.dataset.theme=theme;
 document.getElementById('themeColorMeta').content=theme==='dark'?'#0B1110':'#FFFFFF';
 
@@ -278,19 +284,27 @@ async function loadRemoteData(){
     }
   }
 }
+function configureSupabaseClient(){
+  if(authSubscription) authSubscription.unsubscribe();
+  const storage=rememberSession?localStorage:sessionStorage;
+  supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{
+    auth:{storage,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
+  });
+  const {data}=supabaseClient.auth.onAuthStateChange((event)=>{
+    if(event==='SIGNED_OUT'){
+      currentUser=null;localMode=false;dataReady=false;showLogin=true;
+      clientes=[];recebimentos=[];render();
+    }
+  });
+  authSubscription=data.subscription;
+}
 async function loadAll(){
   render();
   try{
     if(!window.supabase||!window.supabase.createClient){
       throw new Error('A biblioteca do Supabase não carregou. Verifique a conexão com a internet e recarregue o app.');
     }
-    supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
-    supabaseClient.auth.onAuthStateChange((event)=>{
-      if(event==='SIGNED_OUT'){
-        currentUser=null;localMode=false;dataReady=false;showLogin=true;
-        clientes=[];recebimentos=[];render();
-      }
-    });
+    configureSupabaseClient();
     const {data,error}=await supabaseClient.auth.getSession();
     if(error) throw error;
     authChecking=false;
@@ -819,6 +833,10 @@ function loginView(){
             <input type="password" name="password" autocomplete="current-password" placeholder="Sua senha" required>
           </label>
         </div>
+        <label class="auth-remember">
+          <input type="checkbox" name="rememberSession" ${rememberSession?'checked':''}>
+          <span>Permanecer conectado</span>
+        </label>
         <button type="submit" class="btn-primary auth-submit">Entrar</button>
         ${authMessage?`<p class="auth-status auth-error" role="alert">${escapeHtml(authMessage)}</p>`:''}
         <p id="authStatus" class="auth-status auth-info" role="status" hidden></p>
@@ -841,6 +859,12 @@ async function submitLogin(e){
   button.disabled=true;button.textContent='Entrando...';
   status.textContent='Validando seu acesso...';status.hidden=false;
   try{
+    const shouldRemember=form.elements.rememberSession.checked;
+    localStorage.setItem(STORE_REMEMBER_SESSION,String(shouldRemember));
+    if(shouldRemember!==rememberSession){
+      rememberSession=shouldRemember;
+      configureSupabaseClient();
+    }
     const {data,error}=await supabaseClient.auth.signInWithPassword({
       email:form.elements.email.value.trim(),password:form.elements.password.value
     });
