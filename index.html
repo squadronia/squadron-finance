@@ -45,7 +45,7 @@
   .fade{animation:fadeIn .25s ease both;}
   @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
   ::-webkit-scrollbar{width:0;height:0;}
-  input,select,textarea{background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:10px 12px;font-size:15px;width:100%;}
+  input:not([type="checkbox"]):not([type="radio"]),select,textarea{background:var(--bg);color:var(--text);border:2px solid var(--border);border-radius:12px;padding:12px 16px;font-size:15px;line-height:1.35;width:100%;min-height:48px;}
   input:focus,select:focus,textarea:focus{outline:2px solid var(--green);border-color:var(--green);}
   .navitem.active{color:var(--green);}
   .navitem{color:var(--textSec);}
@@ -122,7 +122,7 @@
   .auth-field{display:flex;flex-direction:column;gap:7px;font-size:12px;font-weight:700;color:#374151;}
   .auth-field input{min-height:48px;padding:12px 16px;}
   .auth-remember{display:flex;align-items:center;gap:8px;margin-top:16px;color:#4B5563;font-size:12px;font-weight:600;cursor:pointer;}
-  .auth-remember input{width:16px;height:16px;min-height:0;margin:0;accent-color:#16A34A;}
+  .auth-remember input{width:16px;height:16px;min-height:0;margin:0;padding:0;accent-color:#16A34A;}
   .auth-submit{width:100%;min-height:48px;margin-top:20px;font-size:14px;}
   .auth-status{border-radius:12px;background:#FEF3C7;color:#92400E;font-size:12px;line-height:1.5;padding:11px 12px;margin:14px 0 0;}
   .auth-status.auth-error{background:#FEF2F2;color:#991B1B;}
@@ -164,7 +164,7 @@ const STORE_CLIENTES='squadron:clientes', STORE_RECEB='squadron:recebimentos', S
 const SUPABASE_URL='https://opxrionsdxnwpwgbtjgo.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_NBuVHuM0JrsCgJdqUIcjKQ_YLSmSM3U';
 let supabaseClient=null, authSubscription=null, currentUser=null, localMode=false, dataReady=false, authChecking=true;
-let clientes=[], recebimentos=[], tab='dashboard', storageOk=true, selectedClienteId=null, pendingDeleteClienteId=null, isDeletingCliente=false, showForm=false, theme='light', showLogin=true;
+let clientes=[], recebimentos=[], tab='dashboard', storageOk=true, selectedClienteId=null, pendingDeleteClienteId=null, pendingEndClienteId=null, isDeletingCliente=false, isEndingCliente=false, showForm=false, theme='light', showLogin=true;
 let authMessage='', appLoadError='', appNotice='', localBackup=null, rememberSession=true;
 
 try{
@@ -444,7 +444,10 @@ async function desfazer(recebId){
 }
 async function encerrarCliente(id){
   const c=clientes.find(item=>item.id===id);
-  if(!c) return;
+  if(!c||c.status!=='ativo'||pendingEndClienteId!==id||isEndingCliente) return;
+  isEndingCliente=true;
+  appNotice='';
+  render();
   try{
     if(localMode){
       c.status='encerrado';
@@ -454,8 +457,21 @@ async function encerrarCliente(id){
       if(error) throw error;
       c.status='encerrado';
     }
-    appNotice='';render();
-  }catch(e){ reportOperationError('Não foi possível encerrar o contrato.',e); }
+  }catch(e){
+    if(localMode) c.status='ativo';
+    pendingEndClienteId=null;isEndingCliente=false;
+    reportOperationError('Não foi possível encerrar o contrato.',e);
+    return;
+  }
+  pendingEndClienteId=null;isEndingCliente=false;appNotice='';render();
+}
+function solicitarEncerramentoCliente(id){
+  const cliente=clientes.find(item=>item.id===id);
+  if(!cliente||cliente.status!=='ativo') return;
+  pendingEndClienteId=id;
+  isEndingCliente=false;
+  appNotice='';
+  render();
 }
 function solicitarRemocaoCliente(id){
   const cliente=clientes.find(item=>item.id===id);
@@ -465,9 +481,14 @@ function solicitarRemocaoCliente(id){
   appNotice='';
   render();
 }
-function cancelarRemocaoCliente(){
-  if(isDeletingCliente) return;
-  pendingDeleteClienteId=null;
+function cancelarConfirmacaoCliente(action){
+  if(action==='remover'){
+    if(isDeletingCliente) return;
+    pendingDeleteClienteId=null;
+  }else{
+    if(isEndingCliente) return;
+    pendingEndClienteId=null;
+  }
   render();
 }
 async function removerCliente(id){
@@ -642,6 +663,42 @@ function clienteStatusChip(c){
   return `<span class="text-[10px] px-2 py-0.5 rounded-full ${cls}">${label}</span>`;
 }
 
+function clienteConfirmacaoView(c,action){
+  const isDelete=action==='remover';
+  const busy=isDelete?isDeletingCliente:isEndingCliente;
+  const title=isDelete?'Apagar cliente e histórico?':'Cancelar contrato?';
+  const description=isDelete
+    ?`Você está prestes a excluir <strong class="text-[var(--text)]">${escapeHtml(c.nome)}</strong> e todos os recebimentos associados.`
+    :`Confirma o encerramento do contrato de <strong class="text-[var(--text)]">${escapeHtml(c.nome)}</strong>?`;
+  const warning=isDelete
+    ?'Os valores também serão removidos do Dashboard. Esta ação não pode ser desfeita.'
+    :'O cliente deixará de aparecer nas recorrências futuras, mas continuará na carteira com o histórico preservado.';
+  const confirmLabel=isDelete?'Sim, apagar cliente':'Sim, encerrar contrato';
+  const busyLabel=isDelete?'Apagando...':'Encerrando...';
+  const handler=isDelete?'removerCliente':'encerrarCliente';
+  const icon=isDelete
+    ?'<path stroke-linecap="round" stroke-linejoin="round" d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14M10 11v5m4-5v5"/>'
+    :'<circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M9 9l6 6m0-6-6 6"/>';
+  return `
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm" role="presentation">
+      <section class="card fade w-full max-w-md rounded-3xl border border-[var(--border)] p-6 shadow-2xl" role="alertdialog" aria-modal="true" aria-labelledby="client-confirm-title" aria-describedby="client-confirm-description">
+        <div class="mb-5 flex items-center justify-between">
+          <div class="flex h-12 w-12 items-center justify-center rounded-2xl border border-[var(--red)] text-[var(--red)]">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">${icon}</svg>
+          </div>
+          <button onclick="cancelarConfirmacaoCliente('${action}')" class="rounded-full px-3 py-1 text-xl text-[var(--textSec)] hover:bg-[var(--bg)]" aria-label="Fechar confirmação" ${busy?'disabled':''}>&times;</button>
+        </div>
+        <h2 id="client-confirm-title" class="text-xl font-bold">${title}</h2>
+        <p id="client-confirm-description" class="mt-2 text-sm leading-6 text-[var(--textSec)]">${description}</p>
+        <div class="mt-4 rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-3 text-sm text-[var(--textSec)]">${warning}</div>
+        <div class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <button onclick="cancelarConfirmacaoCliente('${action}')" class="rounded-xl border border-[var(--border)] px-4 py-3 text-sm font-semibold text-[var(--text)] hover:bg-[var(--bg)]" ${busy?'disabled':''}>Cancelar</button>
+          <button onclick="${handler}('${c.id}')" class="rounded-xl bg-red-600 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-red-600/20 transition hover:bg-red-700 disabled:cursor-wait disabled:opacity-70" ${busy?'disabled':''}>${busy?busyLabel:confirmLabel}</button>
+        </div>
+      </section>
+    </div>`;
+}
+
 function carteiraView(){
   if(selectedClienteId){
     const c = clientes.find(x=>x.id===selectedClienteId);
@@ -659,7 +716,7 @@ function carteiraView(){
           <div><div class="text-[var(--textSec)] text-xs">Total recebido</div><div class="font-semibold text-[var(--green)]">${fmtBRL(totalReceb)}</div></div>
         </div>
         ${c.observacoes?`<div class="text-xs text-[var(--textSec)] mt-3">${c.observacoes}</div>`:''}
-        ${c.status==='ativo'?`<button onclick="if(confirm('Encerrar contrato?')) encerrarCliente('${c.id}')" class="mt-4 text-xs text-[var(--red)] font-medium">Encerrar contrato</button>`:''}
+        ${c.status==='ativo'?`<button onclick="solicitarEncerramentoCliente('${c.id}')" class="mt-4 text-xs text-[var(--red)] font-medium">Encerrar contrato</button>`:''}
         ${c.status==='encerrado'?`<button onclick="solicitarRemocaoCliente('${c.id}')" class="mt-4 block text-xs text-[var(--red)] font-medium">Remover cliente e histórico</button>`:''}
       </div>
       <div class="card p-4">
@@ -670,24 +727,8 @@ function carteiraView(){
             <div class="font-semibold">${fmtBRL(r.valor)}</div>
           </div>`).join('')}
       </div>
-      ${pendingDeleteClienteId===c.id?`
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm" role="presentation">
-          <section class="card fade w-full max-w-md rounded-3xl border border-[var(--border)] p-6 shadow-2xl" role="alertdialog" aria-modal="true" aria-labelledby="delete-client-title" aria-describedby="delete-client-description">
-            <div class="mb-5 flex items-center justify-between">
-              <div class="flex h-12 w-12 items-center justify-center rounded-2xl border border-[var(--red)] text-[var(--red)]">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14M10 11v5m4-5v5"/></svg>
-              </div>
-              <button onclick="cancelarRemocaoCliente()" class="rounded-full px-3 py-1 text-xl text-[var(--textSec)] hover:bg-[var(--bg)]" aria-label="Fechar confirmação" ${isDeletingCliente?'disabled':''}>&times;</button>
-            </div>
-            <h2 id="delete-client-title" class="text-xl font-bold">Apagar cliente e histórico?</h2>
-            <p id="delete-client-description" class="mt-2 text-sm leading-6 text-[var(--textSec)]">Você está prestes a excluir <strong class="text-[var(--text)]">${escapeHtml(c.nome)}</strong> e todos os recebimentos associados.</p>
-            <div class="mt-4 rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-3 text-sm text-[var(--textSec)]">Os valores também serão removidos do Dashboard. Esta ação não pode ser desfeita.</div>
-            <div class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <button onclick="cancelarRemocaoCliente()" class="rounded-xl border border-[var(--border)] px-4 py-3 text-sm font-semibold text-[var(--text)] hover:bg-[var(--bg)]" ${isDeletingCliente?'disabled':''}>Cancelar</button>
-              <button onclick="removerCliente('${c.id}')" class="rounded-xl bg-red-600 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-red-600/20 transition hover:bg-red-700 disabled:cursor-wait disabled:opacity-70" ${isDeletingCliente?'disabled':''}>${isDeletingCliente?'Apagando...':'Sim, apagar cliente'}</button>
-            </div>
-          </section>
-        </div>`:''}`;
+      ${pendingDeleteClienteId===c.id?clienteConfirmacaoView(c,'remover'):''}
+      ${pendingEndClienteId===c.id?clienteConfirmacaoView(c,'encerrar'):''}`;
     }
   }
   return `
