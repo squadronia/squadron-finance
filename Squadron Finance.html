@@ -788,7 +788,6 @@ function configView(){
       <button onclick="signOut()" aria-label="Sair da conta sem apagar os dados" class="text-sm text-[var(--red)] font-medium mb-3">Sair</button>`:
       `<div class="text-sm text-[var(--textSec)] mb-3">Modo local: os dados ficam apenas neste aparelho/navegador.</div>
       <button onclick="openLoginScreen()" class="text-sm text-[var(--green)] font-medium mb-3">Conectar à minha conta Supabase</button>`}
-    <button onclick="if(confirm('Apagar todos os dados? Essa ação não pode ser desfeita.')) resetAll()" class="text-sm text-[var(--red)] font-medium">Apagar todos os dados</button>
   </div>`;
 }
 function authCheckingView(){
@@ -914,21 +913,6 @@ async function signOut(){
   }
   currentUser=null;dataReady=false;showLogin=true;clientes=[];recebimentos=[];render();
 }
-async function resetAll(){
-  try{
-    if(localMode){
-      await saveLocalValue(STORE_CLIENTES,[]);
-      await saveLocalValue(STORE_RECEB,[]);
-    }else if(currentUser){
-      const {error}=await supabaseClient.from('clientes').delete().eq('user_id',currentUser.id);
-      if(error) throw error;
-    }else{
-      throw new Error('Entre na sua conta antes de apagar dados sincronizados.');
-    }
-    clientes=[];recebimentos=[];appNotice='';render();
-  }catch(e){ reportOperationError('Não foi possível apagar os dados.',e); }
-}
-
 function setTab(t){ tab=t; selectedClienteId=null; showForm=false; render(); }
 
 function render(){
