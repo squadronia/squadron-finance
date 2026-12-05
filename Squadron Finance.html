@@ -785,7 +785,7 @@ function configView(){
   <div class="card p-4">
     <div class="theme-setting text-sm mb-4"><span>Aparência do sistema</span>${themeToggle()}</div>
     ${currentUser?`<div class="text-sm text-[var(--textSec)] mb-3">Sincronizado com Supabase para <strong>${escapeHtml(currentUser.email)}</strong>.</div>
-      <button onclick="signOut()" class="text-sm text-[var(--red)] font-medium mb-3">Sair da conta</button>`:
+      <button onclick="signOut()" aria-label="Sair da conta sem apagar os dados" class="text-sm text-[var(--red)] font-medium mb-3">Sair</button>`:
       `<div class="text-sm text-[var(--textSec)] mb-3">Modo local: os dados ficam apenas neste aparelho/navegador.</div>
       <button onclick="openLoginScreen()" class="text-sm text-[var(--green)] font-medium mb-3">Conectar à minha conta Supabase</button>`}
     <button onclick="if(confirm('Apagar todos os dados? Essa ação não pode ser desfeita.')) resetAll()" class="text-sm text-[var(--red)] font-medium">Apagar todos os dados</button>
