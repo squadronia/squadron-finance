@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" id="viewportMeta" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Squadron Finance</title>
 <meta name="description" content="Squadron Finance — controle, planeje e cresça.">
 <meta name="theme-color" content="#FFFFFF" id="themeColorMeta">
@@ -105,6 +105,9 @@
   .client-form-secondary{flex:1;border:1px solid var(--border);border-radius:14px;background:var(--bg);color:var(--text);font-size:13px;font-weight:600;}
   @media(max-width:360px){.client-form-grid{grid-template-columns:1fr;}}
   body.auth-screen{--bg:#FFFFFF;--green:#16A34A;--greenSoft:#DCFCE7;--text:#111827;--textSec:#6B7280;--card:#FFFFFF;--border:#E5E7EB;color-scheme:light;}
+  body.auth-screen{position:fixed;inset:0;width:100%;height:100vh;height:100dvh;min-height:0;overflow:hidden;overscroll-behavior:none;touch-action:none;}
+  body.auth-screen #app{width:100%;height:100%;overflow:hidden;}
+  body.auth-screen .auth-page{height:100%;min-height:0;overflow:hidden;overscroll-behavior:none;touch-action:none;}
   body.auth-screen .brand-logo-light{display:block;}
   body.auth-screen .brand-logo-dark{display:none;}
   body.auth-screen input{background:#fff;color:#111827;}
@@ -126,6 +129,31 @@
   .auth-status.auth-info{background:#EFF6FF;color:#1D4ED8;}
   .auth-security{display:flex;align-items:center;justify-content:center;gap:7px;color:#6B7280;font-size:11px;margin-top:18px;}
   .auth-local{border:0;border-radius:999px;background:rgba(255,255,255,.9);box-shadow:0 4px 16px rgba(15,23,42,.06);color:#15803D;font-size:13px;font-weight:700;padding:10px 16px;}
+  @media(max-height:700px){
+    body.auth-screen .auth-page{gap:12px;padding:12px 16px 16px;}
+    body.auth-screen .auth-logo{width:min(190px,65vw);}
+    body.auth-screen .auth-card{padding:18px;}
+    body.auth-screen .auth-description{margin:6px 0 14px;}
+    body.auth-screen .auth-fields{gap:10px;}
+    body.auth-screen .auth-field input{min-height:42px;}
+    body.auth-screen .auth-remember{margin-top:10px;}
+    body.auth-screen .auth-submit{min-height:44px;margin-top:14px;}
+    body.auth-screen .auth-security{margin-top:12px;}
+    body.auth-screen .auth-local{padding:7px 12px;}
+  }
+  @media(max-height:560px){
+    body.auth-screen .auth-page{gap:8px;padding:8px 16px;}
+    body.auth-screen .auth-logo{width:min(150px,50vw);}
+    body.auth-screen .auth-card{padding:14px;}
+    body.auth-screen .auth-title{font-size:21px;}
+    body.auth-screen .auth-description{margin:4px 0 10px;}
+    body.auth-screen .auth-fields{gap:8px;}
+    body.auth-screen .auth-field input{min-height:38px;padding:8px 10px;}
+    body.auth-screen .auth-remember{margin-top:8px;}
+    body.auth-screen .auth-submit{min-height:42px;margin-top:10px;}
+    body.auth-screen .auth-security{margin-top:8px;}
+    body.auth-screen .auth-local{padding:6px 12px;}
+  }
 </style>
 </head>
 <body class="min-h-screen">
@@ -944,23 +972,27 @@ function setTab(t){ tab=t; selectedClienteId=null; showForm=false; render(); }
 function render(){
   if(authChecking){
     document.body.classList.add('auth-screen');
+    setLoginViewportLocked(true);
     document.getElementById('themeColorMeta').content='#FFFFFF';
     document.getElementById('app').innerHTML=authCheckingView();
     return;
   }
   if(showLogin){
     document.body.classList.add('auth-screen');
+    setLoginViewportLocked(true);
     document.getElementById('themeColorMeta').content='#FFFFFF';
     document.getElementById('app').innerHTML=loginView();
     return;
   }
   if(!dataReady){
     document.body.classList.add('auth-screen');
+    setLoginViewportLocked(true);
     document.getElementById('themeColorMeta').content='#FFFFFF';
     document.getElementById('app').innerHTML=dataErrorView();
     return;
   }
   document.body.classList.remove('auth-screen');
+  setLoginViewportLocked(false);
   let content='';
   if(tab==='dashboard') content=dashboardView();
   else if(tab==='carteira') content=carteiraView();
@@ -970,6 +1002,13 @@ function render(){
   else if(tab==='config') content=configView();
   document.getElementById('app').innerHTML = layout(content);
   if(tab==='calculadora') calcUpdate();
+}
+
+function setLoginViewportLocked(locked){
+  const viewport=document.getElementById('viewportMeta');
+  viewport.content=locked
+    ?'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover'
+    :'width=device-width, initial-scale=1, viewport-fit=cover';
 }
 
 loadAll();
