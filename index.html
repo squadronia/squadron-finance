@@ -54,6 +54,8 @@
   .brand-logo-dark{display:none;}
   body[data-theme="dark"] .brand-logo-light{display:none;}
   body[data-theme="dark"] .brand-logo-dark{display:block;}
+  .mobile-brand-header{display:grid;grid-template-columns:40px minmax(0,1fr) 40px;align-items:center;gap:12px;}
+  .mobile-brand-logo{width:min(100%,220px);justify-self:center;}
   .brand-toggle{width:40px;height:40px;flex:none;border:1px solid var(--border);border-radius:12px;background:var(--card);color:var(--textSec);display:grid;place-items:center;}
   .mobile-nav{background:var(--bg);}
   .theme-setting{display:flex;align-items:center;justify-content:space-between;gap:12px;}
@@ -219,6 +221,12 @@ function statusOcorrencia(cliente, occ){
   if(occ.data < t) return 'atrasado';
   if(occ.data === t) return 'hoje';
   return 'avencer';
+}
+function nextPendingOccurrence(cliente,occurrences=schedule(cliente,1)){
+  const today=todayStr();
+  const pending=occurrences.filter(occ=>!recebFor(cliente.id,occ.ocorrencia));
+  const due=pending.filter(occ=>occ.data<=today);
+  return due.length?due[due.length-1]:(pending[0]||null);
 }
 
 function escapeHtml(value){
@@ -575,8 +583,10 @@ function layout(content){
       ${tabs().map(([k,l])=>`<button onclick="setTab('${k}')" class="sidebar-item ${tab===k?'active':''} flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium hover:bg-[var(--card)] text-left">${icon(k)}${l}</button>`).join('')}
     </aside>
     <main class="app-main flex-1 px-4 pt-5 md:px-8 md:pt-8 max-w-5xl mx-auto w-full">
-      <div class="md:hidden flex items-center justify-between gap-3 mb-4">
-        <div class="max-w-[220px] w-full">${brandLogo()}</div>${themeToggle()}
+      <div class="md:hidden mobile-brand-header mb-4">
+        <span aria-hidden="true"></span>
+        <div class="mobile-brand-logo">${brandLogo()}</div>
+        ${themeToggle()}
       </div>
       ${appNotice?`<div class="card p-3 mb-4 text-sm text-[var(--red)]" role="alert">${escapeHtml(appNotice)}</div>`:''}
       ${!localMode&&currentUser&&localBackup&&clientes.length===0?`<div class="card p-4 mb-4 text-sm">
@@ -815,10 +825,15 @@ function recorrenciasView(){
   const ativos = clientes.filter(c=>c.status==='ativo');
   const groups = {atrasado:[], hoje:[], avencer:[], recebido:[]};
   ativos.forEach(c=>{
-    schedule(c,1).forEach(occ=>{
-      const st = statusOcorrencia(c,occ);
-      groups[st].push({c,occ,st});
+    const occurrences=schedule(c,1);
+    occurrences.filter(occ=>recebFor(c.id,occ.ocorrencia)).forEach(occ=>{
+      groups.recebido.push({c,occ,st:'recebido'});
     });
+    const next=nextPendingOccurrence(c,occurrences);
+    if(next){
+      const st=statusOcorrencia(c,next);
+      groups[st].push({c,occ:next,st});
+    }
   });
   groups.avencer.sort((a,b)=>a.occ.data.localeCompare(b.occ.data));
   groups.recebido.sort((a,b)=>b.occ.data.localeCompare(a.occ.data));
@@ -843,13 +858,15 @@ function recorrenciasView(){
   }
   function section(title,key){
     if(groups[key].length===0) return '';
+    if(key==='recebido') return `<details class="card mb-5"><summary class="cursor-pointer p-4 text-sm font-bold text-[var(--textSec)] uppercase tracking-wide">${title} (${groups[key].length})</summary><div class="px-4 pb-1">${groups[key].map(row).join('')}</div></details>`;
     return `<div class="mb-5"><div class="text-sm font-bold mb-2 text-[var(--textSec)] uppercase tracking-wide">${title} (${groups[key].length})</div>${groups[key].map(row).join('')}</div>`;
   }
-  return `<h1 class="text-xl font-bold mb-4">Recorrências</h1>
+  return `<h1 class="text-xl font-bold mb-2">Recorrências</h1>
+  <p class="text-sm text-[var(--textSec)] mb-4">Mostrando apenas a cobrança pendente mais próxima de cada cliente. Pagamentos já feitos ficam recolhidos abaixo.</p>
   ${section('Atrasados','atrasado')}
   ${section('Vence hoje','hoje')}
   ${section('A vencer','avencer')}
-  ${section('Recebidos','recebido')}
+  ${section('Pagamentos registrados','recebido')}
   ${Object.values(groups).every(g=>g.length===0)?'<div class="card p-6 text-center text-sm text-[var(--textSec)]">Nenhuma recorrência encontrada.</div>':''}`;
 }
 
